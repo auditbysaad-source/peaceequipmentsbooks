@@ -249,6 +249,9 @@ html.dark #sbt{border-color:#2f3f5a;background:linear-gradient(180deg,#22304a,#1
 html.dark #sbt::before{border-color:#8fb9ff}
 #thm{border:1px solid var(--line);background:transparent;color:var(--mute);border-radius:999px;width:32px;height:32px;padding:0;margin-right:16px;cursor:pointer;font-size:15px;line-height:1;flex:none}
 #thm:hover{color:var(--acc);border-color:var(--acc)}
+/* dropdown menus (+ Add) sit above the cards below them */
+.card:has(details[open]),.card:has(.dd:focus-within){position:relative;z-index:30}
+.ddm{z-index:40;background:var(--card)!important}
 /* ===== Dashboard ===== */
 html{--c1:#257de0;--c2:#f47230;--c3:#00b894;--c4:#f2a600;--c5:#ee7fac;--c6:#008a17;--c7:#6a4ce2;--c8:#ec4647;--cO:#9aa5b4;--neg:#d6403f;--sf:#fff}
 html.dark{--c1:#338ced;--c2:#e76624;--c3:#00a888;--c4:#d28e05;--c5:#e24d8b;--c6:#0aac23;--c7:#9887ef;--c8:#eb6263;--cO:#5d6a7d;--neg:#eb6263;--sf:#162033}
