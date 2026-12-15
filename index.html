@@ -250,7 +250,7 @@ html.dark #sbt::before{border-color:#8fb9ff}
 #thm{border:1px solid var(--line);background:transparent;color:var(--mute);border-radius:999px;width:32px;height:32px;padding:0;margin-right:16px;cursor:pointer;font-size:15px;line-height:1;flex:none}
 #thm:hover{color:var(--acc);border-color:var(--acc)}
 /* dropdown menus (+ Add) sit above the cards below them */
-.card:has(details[open]),.card:has(.dd:focus-within){position:relative;z-index:30}
+.card:has(details[open]),.card:has(.dd:focus-within),.card:focus-within,#gbar:focus-within{position:relative;z-index:30}
 .ddm{z-index:40;background:var(--card)!important}
 /* dashboard motion (runs when the dashboard opens or the dates change) */
 @media (prefers-reduced-motion:no-preference){
@@ -382,6 +382,10 @@ html:not(.dark) .kp>div,html:not(.dark) .qac{border-color:rgba(255,255,255,.95);
 html:not(.dark) .kp>div:not([role=link])::before{background:linear-gradient(90deg,transparent,#fff,transparent);height:2px}
 html:not(.dark) .b,html:not(.dark) .chip,html:not(.dark) input,html:not(.dark) select{box-shadow:inset 0 1px 0 #fff,0 2px 8px -4px rgba(20,25,35,.25)}
 
+
+/* any open list / dropdown stays above the panels below it */
+html .card:has(details[open]),html .card:focus-within{position:relative;z-index:30}
+#gbar{position:relative;z-index:31}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
