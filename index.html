@@ -412,13 +412,20 @@ function post(){const P=[],c={},nm={};let oi=0;
  add(o,'OPENING','Opening cash','Cash in Hand',cb,0,'','Opening');add(o,'OPENING','Opening bank','Bank',bb,0,'','Opening');
  add(o,'OPENING','Opening stock','Inventory',oi,0,'','Opening');add(o,'OPENING','Opening equity','Owner Equity',0,cb+bb+oi,'','Opening');
  return P.sort((a,b)=>(a.d||'').localeCompare(b.d||'')||a.ref.localeCompare(b.ref)||a.i-b.i)}
+/* View-only: amortization journals (AMORT-...) spread evenly over the months they cover, for charts and multi-column reports. Real postings (PP) are untouched. */
+let PPV=[];
+function spreadPP(P){const out=[];let n0=0;P.forEach(p=>{if(p.src==='Journal'&&/^AMORT-/.test(p.ref||'')&&p.d){const j=S.jrn.find(x=>x.ref===p.ref),mm=j&&/(\d{4}-\d{2}-\d{2}) to (\d{4}-\d{2}-\d{2})/.exec(j.memo||''),f=mm?mm[1]:p.d.slice(0,4)+'-01-01',ms=[];let y=+f.slice(0,4),mo=+f.slice(5,7);
+  while(ms.length<120){const s=y+'-'+String(mo).padStart(2,'0');if(s>p.d.slice(0,7))break;ms.push(s);if(++mo>12){mo=1;y++}}
+  if(ms.length>1){const n=ms.length;let ad=0,ac=0;n0++;ms.forEach((s,i)=>{const L=i===n-1,dr=L?r2(p.dr-ad):r2(p.dr/n),cr=L?r2(p.cr-ac):r2(p.cr/n);ad+=dr;ac+=cr;out.push({...p,d:L?p.d:s+'-'+String(new Date(+s.slice(0,4),+s.slice(5,7),0).getDate()).padStart(2,'0'),dr,cr,desc:p.desc+' (spread '+(i+1)+'/'+n+')'})});return}}
+ out.push(p)});out.spread=n0>0;return out.sort((a,b)=>(a.d||'').localeCompare(b.d||''))}
+const totV=(f,t)=>{const x={};PPV.filter(p=>(!f||p.d>=f)&&(!t||p.d<=t)).forEach(p=>{x[p.acc]=x[p.acc]||{dr:0,cr:0};x[p.acc].dr+=p.dr;x[p.acc].cr+=p.cr});return x};
 const tot=(f,t)=>{const x={};PP.filter(p=>(!f||p.d>=f)&&(!t||p.d<=t)).forEach(p=>{x[p.acc]=x[p.acc]||{dr:0,cr:0};x[p.acc].dr+=p.dr;x[p.acc].cr+=p.cr});return x};
 const B=(t,a)=>t[a]?t[a].dr-t[a].cr:0;
 const pl=t=>{const rev=-B(t,'Sales Revenue')-B(t,'Rental Income')-B(t,'Commission Income'),cg=B(t,'Cost of Goods Sold'),pe=B(t,'Expense - Production Expenses'),ex=Object.keys(t).filter(a=>a.startsWith('Expense - ')&&a!=='Expense - Production Expenses'),te=ex.reduce((s,a)=>s+B(t,a),0),oi=-B(t,'Other Income')-(S.acc||[]).filter(a=>a.type==='income').reduce((x,a)=>x+B(t,a.name),0);return{rev,cg,pe,ex,te,oi,net:rev-cg-pe-te+oi}};
 
 /* Views */
 const TABS=[['dash','Dashboard'],['sales','Sales'],['purch','Purchases'],['exp','Expenses'],['pay','Payments'],['jrn','Journal'],['trk','Trucks'],['lse','Lease details'],['lpay','Lease payments'],['amort','Amortization'],['disp','Disposals'],['cust','Customers'],['vend','Vendors'],['emp','Payroll'],['led','Ledgers'],['rep','Reports'],['imp','Import'],['set','Settings']];
-function render(){if(!me)return;ensureOB();if(!visTabs().some(t=>t[0]===tab))tab='dash';PP=post();$('#ttl').textContent=S.set.name;{const cl=$('#clogo'),lg=clogo();if(lg){cl.src=lg;cl.style.display='block'}else cl.style.display='none'}
+function render(){if(!me)return;ensureOB();if(!visTabs().some(t=>t[0]===tab))tab='dash';PP=post();PPV=spreadPP(PP);$('#ttl').textContent=S.set.name;{const cl=$('#clogo'),lg=clogo();if(lg){cl.src=lg;cl.style.display='block'}else cl.style.display='none'}
  $('#nav').innerHTML=visTabs().map(t=>`<button data-v="${t[0]}" class="${t[0]===tab?'on':''}">${t[1]}</button>`).join('');
  $('#who').innerHTML=esc(me.name)+' ('+me.role+') · <a class="l" href="#" id="so">Sign out</a>';$('#so').onclick=e=>{e.preventDefault();alog('Security','Signed out','');save();try{sessionStorage.removeItem('novira_me')}catch(x){}me=null;gate()};
  const m=$('#main');if(M[tab]){crud(m,tab);if(tab==='lse')lseRecon(m);if(tab==='lpay')lpayTools(m);if(tab==='disp')dispTools(m)}else({dash:vDash,led:vLed,rep:vRep,set:vSet,imp:vImp,ord:vOrd,emp:vEmp,amort:vAmort})[tab](m);bar(m);applySorts()}
@@ -1346,7 +1353,7 @@ function vDash(m){const sum=a=>a.reduce((x,v)=>x+v,0),t=tot(null,rg.to),tt=tot(r
  if(st0<=en){let y=+en.slice(0,4),mo=+en.slice(5,7);while(ms.length<24){const s=y+'-'+p2(mo);if(s<st0)break;ms.unshift(s);if(--mo<1){mo=12;y--}}}
  const mt=(a,fn)=>ms.map(s=>a.filter(r=>inr(r)&&r.date.slice(0,7)===s).reduce((x,r)=>x+fn(r),0)),
  sa=mt(S.sales,r=>sl(r).tot),pu=mt(S.purch,pt),ex=mt(S.exp,r=>num(r.amount));
- const MP=ms.map(s=>{const f=s+'-01',e=mEnd(s),q=pl(tot(f<rg.from?rg.from:f,e>rg.to?rg.to:e));return{rev:q.rev+q.oi,exp:q.cg+q.pe+q.te,net:q.net}}),
+ const MP=ms.map(s=>{const f=s+'-01',e=mEnd(s),q=pl(totV(f<rg.from?rg.from:f,e>rg.to?rg.to:e));return{rev:q.rev+q.oi,exp:q.cg+q.pe+q.te,net:q.net}}),
  CA=['Cash in Hand','Bank'],CF=ms.map(s=>{let i=0,o=0;PP.forEach(x=>{if(CA.includes(x.acc)&&x.d&&x.d.slice(0,7)===s&&x.d>=rg.from&&x.d<=rg.to){i+=x.dr;o+=x.cr}});return{i,o}});
  const k=[['Sales (selected dates)',sum(sa)],['Purchases',sum(pu)],['Expenses',sum(ex)],['Net profit',p.net],['Cash & bank',B(t,'Cash in Hand')+B(t,'Bank')],['Receivables',B(t,'Accounts Receivable')],['Payables',-B(t,'Accounts Payable')]];
  const dr=PP.reduce((a,p)=>a+p.dr,0),cr=PP.reduce((a,p)=>a+p.cr,0),bal=Math.abs(dr-cr)<.005,K2={'Sales (selected dates)':{go:'rep:pl'},'Purchases':{acc:'Accounts Payable'},'Expenses':{go:'rep:pl'},'Net profit':{go:'rep:pl'},'Cash & bank':{acc:'Bank',m:'bank'},'Receivables':{acc:'Accounts Receivable'},'Payables':{acc:'Accounts Payable'}},
@@ -1393,7 +1400,7 @@ function vDash(m){const sum=a=>a.reduce((x,v)=>x+v,0),t=tot(null,rg.to),tt=tot(r
  m.innerHTML=`<div class="dash">${welcome}${kpis}
  <div class="dg2"><div class="card dcard"><div class="dh"><div><h2>Revenue vs expenses</h2><p class="mute">Revenue ${fm(tRev)} · Expenses ${fm(tExp)}</p></div>${lgd([['s1','Revenue'],['s2','Expenses']])}</div>${RV}</div>
  <div class="card dcard"><div class="dh"><div><h2>Cash flow</h2><p class="mute">Net ${fm(tIn-tOut)} through cash and bank</p></div>${lgd([['s1','Cash in'],['s2','Cash out']])}</div>${CFs}</div></div>
- <div class="dg2"><div class="card dcard"><div class="dh"><div><h2>Profit & loss trend</h2><p class="mute">${ms.length?`${pM} profitable month${pM===1?'':'s'} · ${lM} loss month${lM===1?'':'s'}${ms.length>1?` · Best ${mLab(ms[bestI])} · Weakest ${mLab(ms[worstI])}`:''}`:'&nbsp;'}</p></div>${lgd([['s1','▲ Profit'],['neg','▼ Loss']])}</div>${PT}</div>
+ <div class="dg2"><div class="card dcard"><div class="dh"><div><h2>Profit & loss trend</h2><p class="mute">${ms.length?`${pM} profitable month${pM===1?'':'s'} · ${lM} loss month${lM===1?'':'s'}${ms.length>1?` · Best ${mLab(ms[bestI])} · Weakest ${mLab(ms[worstI])}`:''}`:'&nbsp;'}</p></div>${lgd([['s1','▲ Profit'],['neg','▼ Loss']])}</div>${PT}${PPV.spread?'<p class="mute" style="font-size:12px;margin:6px 0 0">Amortization is spread evenly across the months it covers in these charts. Totals and reports keep the real posted amounts.</p>':''}</div>
  <div class="card dcard"><div class="dh"><div><h2>Expense breakdown</h2><p class="mute">By category, share of total expenses</p></div></div>${DN}</div></div>
  ${recent}${quick}${tasksHtml}</div>`;
  m.querySelectorAll('.qac').forEach(b=>{const n=$(`#nav button[data-v="${b.dataset.ic}"]`);if(n)b.querySelector('i').style.setProperty('--i',getComputedStyle(n).getPropertyValue('--i'))});
@@ -1444,9 +1451,10 @@ function bksR(from,to,c){if(c==='total')return[{l:'Selected period',f:from,t:to}
  return out}
 const ctlHtml=()=>`<div class="card bar"><label>Compare with<select id="rvc">${[['none','No comparison'],['pp','Previous period'],['pm','Same dates, last month'],['pq','Same dates, last quarter'],['py','Same dates, last year']].map(([k,t])=>`<option value="${k}"${k===rv.cmp?' selected':''}>${t}</option>`).join('')}</select></label><label>Show columns by<select id="rvk">${[['total','Total'],['day','Days'],['week','Weeks'],['month','Months'],['quarter','Quarters'],['year','Years']].map(([k,t])=>`<option value="${k}"${k===rv.cols?' selected':''}>${t}</option>`).join('')}</select></label></div>`,
 bindCtl=()=>{$('#rvc').onchange=e=>{rv.cmp=e.target.value;render()};$('#rvk').onchange=e=>{rv.cols=e.target.value;render()}};
+const AMN='<p class="mute" style="margin:10px 4px 4px;font-size:12.5px">Amortization is shown spread evenly across the months it covers. The Total column, the ledgers and the journal keep the real posted entry.</p>';
 function rMulti(m){const BS=rpt==='bs',B0=bksR(rg.from,rg.to,rv.cols),sg=rv.cols==='total',cp=rv.cmp!=='none'?cmpR(rg.from,rg.to,rv.cmp):null;
  if(BS&&sg)B0[0].l='As of '+rg.to;
- const mk=(f,t)=>{const T=BS?tot(null,t):tot(f,t);return{T,p:pl(T),d:t}},C=B0.map(x=>mk(x.f,x.t)),TT=!BS&&!sg?mk(rg.from,rg.to):null,X=cp?mk(cp.from,cp.to):null,CU=sg?C[0]:BS?C[C.length-1]:TT,
+ const mk=(f,t,v)=>{const tf=v?totV:tot,T=BS?tf(null,t):tf(f,t);return{T,p:pl(T),d:t}},C=B0.map(x=>mk(x.f,x.t,!sg)),TT=!BS&&!sg?mk(rg.from,rg.to):null,X=cp?mk(cp.from,cp.to):null,CU=sg?C[0]:BS?C[C.length-1]:TT,
  K=n=>(S.acc||[]).filter(x=>x.type===n),b=(c,a)=>B(c.T,a),
  as=c=>b(c,'Cash in Hand')+b(c,'Bank')+b(c,'Accounts Receivable')+b(c,'Inventory')+b(c,'Employee Advances')+K('asset').reduce((s,x)=>s+b(c,x.name),0),
  li=c=>-(b(c,'Accounts Payable')+b(c,'Sales Tax Payable')+b(c,'Advance Tax Payable')+b(c,'Accrued Expenses')+b(c,'Salary Deductions Payable')+b(c,'Loans'))-K('liability').reduce((s,x)=>s+b(c,x.name),0),
@@ -1463,6 +1471,7 @@ function rMulti(m){const BS=rpt==='bs',B0=bksR(rg.from,rg.to,rv.cols),sg=rv.cols
  EX={title:RT[rpt]+(sg?'':' by '+rv.cols),head,rows,bold,wide:true};
  m.innerHTML=ctlHtml()+`<div class="card w"><h2>${EX.title}</h2><table><thead><tr>${head.map((h,i)=>`<th${i?' class="n"':''}>${esc(h)}</th>`).join('')}</tr></thead><tbody>${html.join('')}</tbody></table>${B0.length>=120?'<p class="mute">Showing the first 120 columns. Choose a longer interval.</p>':''}</div>`;bindCtl()}
 
+{const o=rMulti;rMulti=function(m){o(m);if(rv.cols!=='total'&&PPV.spread){const c=m.querySelector('.card.w');if(c)c.insertAdjacentHTML('beforeend',AMN)}}}
 function vRep(m){m.innerHTML='<div id="rp"></div>';if(!rpt)return rMenu(m);if((rpt==='pl'||rpt==='bs')&&rg.from&&rg.to&&(rv.cmp!=='none'||rv.cols!=='total'))return rMulti(m);if(rpt==='isr')return rItem(m);if(rpt==='aud')return me&&me.role==='admin'?rAud(m):(rpt=null,rMenu(m));if(rpt==='ivr')return rInv(m);if(rpt==='prd')return rPrd(m);if(rpt==='upi'||rpt==='upb')return rUnp(m);if(['lsum','lpd','lun'].includes(rpt))return rLease(m);if(rpt==='fsd')return vFsd(m);if(rpt==='hst')return rHst(m);if(rpt==='fc')return rFc(m);if(rpt==='arg'||rpt==='apg')return rAge(m);if(['ar','arD','ap','apD'].includes(rpt))return rParty(m);
  const R=[],BD=[],RS={},sec=t=>{R.push([t,'']);BD.push(R.length-1);return`<tr class="sec"><td colspan="2">${t}</td></tr>`},row=(a,v,c,acc)=>{if(acc&&v!==''&&Math.abs(num(v))<.005)return'';R.push([a,v]);if(c==='tot')BD.push(R.length-1);return row0(a,v,c,acc)},row0=(a,v,c,acc)=>`<tr${c?` class="${c}"`:''}><td>${acc?lk(acc,a):esc(a)}</td><td class="n">${v===''?'':fm(v)}</td></tr>`;
  const draw=()=>{const T0=tot(rg.from,rg.to),p=pl(T0),t=tot(null,rg.to),a=pl(t),CA=n=>(S.acc||[]).filter(x=>x.type===n),cr2=(n,sg)=>CA(n).map(x=>row(x.name,sg*B(t,x.name),'',x.name)).join(''),cs=(n,sg)=>CA(n).reduce((q,x)=>q+sg*B(t,x.name),0),LS=l=>{const srt=a=>a.slice().sort((x,y)=>x[0].localeCompare(y[0])),g={};l.filter(x=>x[3]&&Math.abs(num(x[1]))>=.005).forEach(x=>(g[x[3]]=g[x[3]]||[]).push(x));return srt(l.filter(x=>!x[3])).map(([n,v,ac])=>row(n,v,'',ac)).join('')+Object.keys(g).sort().map(h=>sec(h)+srt(g[h]).map(([n,v,ac])=>row('    '+n,v,'',ac)).join('')+row('Total '+h,g[h].reduce((a,x)=>a+num(x[1]),0),'tot')).join('')},
