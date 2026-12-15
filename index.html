@@ -1689,18 +1689,26 @@ ok=()=>{lastErr='';sy('Synced '+new Date().toLocaleTimeString()+LNK)},
 er=e=>{lastErr=e?((e.code?e.code+': ':'')+(e.message||'')||String(e)):'unknown error';sy('<span class="bad">Sync problem</span>'+LNK)},
 retry=async fn=>{for(let i=0;;i++){try{return await fn()}catch(e){if(i>=2||!e||!['unavailable','resource_exhausted'].includes(e.code))throw e;await new Promise(r=>setTimeout(r,700*(i+1)+Math.random()*300))}}},
 chunks=a=>{const out=[];let cur=[],sz=0;a.forEach(x=>{const n=JSON.stringify(x).length+1;if(cur.length&&sz+n>LIM){out.push(cur);cur=[];sz=0}cur.push(x);sz+=n});out.push(cur);return out};
+/* fast sync: only changed parts are sent and fetched, all at once (one batch write / parallel reads) */
+const hs=t=>{let h=2166136261;for(let i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,16777619)}return(h>>>0).toString(36)+t.length.toString(36)};let lastH={},pendPull=false;
 async function pushNow(){if(!col||canW===false)return;if(busy){again=true;return}busy=true;
- try{sy('Syncing…');const cn={},put=async(id,v)=>{const j=JSON.stringify(v);if(last[id]!==j){await retry(()=>col.doc(id).set({v:JSON.parse(j)}));last[id]=j}};
-  await put('set',S.set);for(const k of KEYS){const cs=chunks(S[k]);cn[k]=cs.length;for(let i=0;i<cs.length;i++)await put(k+'_'+i,cs[i])}
-  await retry(()=>col.doc('meta').set({upd:S.upd,lists:clone(S.lists),acc:clone(S.acc),taxes:clone(S.taxes),cn}));cloudUpd=S.upd;ok()}
- catch(e){er(e)}finally{busy=false;if(again){again=false;push()}}}
-function push(){if(!col)return;if(canW===false){sy('View-only access: changes are NOT saved to the cloud'+LNK);return}clearTimeout(tm);tm=setTimeout(pushNow,800)}
-async function pull(){if(busy)return;busy=true;let done=false;
- try{sy('Syncing…');const m=clone((await retry(()=>col.doc('meta').get())).data()||{}),N={},ld=async id=>{const d=await retry(()=>col.doc(id).get());if(!d.exists)return;last[id]=JSON.stringify(d.data().v);return JSON.parse(last[id])};
-  N.set=await ld('set');for(const k of KEYS){N[k]=[];for(let i=0;i<((m.cn&&m.cn[k])||1);i++)N[k]=N[k].concat(await ld(k+'_'+i)||[])}
+ try{sy('Syncing…');const cn={},H={},W=[],add=(id,v)=>{const j=JSON.stringify(v),h=hs(j);H[id]=h;if(lastH[id]!==h)W.push([id,j,h])};
+  add('set',S.set);for(const k of KEYS){const cs=chunks(S[k]);cn[k]=cs.length;cs.forEach((c,i)=>add(k+'_'+i,c))}
+  const meta={upd:S.upd,lists:clone(S.lists),acc:clone(S.acc),taxes:clone(S.taxes),cn,h:H},fs=col.firestore;
+  if(fs&&fs.batch){await retry(()=>{const bt=fs.batch();W.forEach(([id,j])=>bt.set(col.doc(id),{v:JSON.parse(j)}));bt.set(col.doc('meta'),meta);return bt.commit()})}
+  else{await Promise.all(W.map(([id,j])=>retry(()=>col.doc(id).set({v:JSON.parse(j)}))));await retry(()=>col.doc('meta').set(meta))}
+  W.forEach(([id,j,h])=>{last[id]=j;lastH[id]=h});cloudUpd=S.upd;ok()}
+ catch(e){er(e)}finally{busy=false;if(again){again=false;push()}else if(pendPull){pendPull=false;checkRemote()}}}
+function push(){if(!col)return;if(canW===false){sy('View-only access: changes are NOT saved to the cloud'+LNK);return}clearTimeout(tm);tm=setTimeout(pushNow,300)}
+async function pull(md){if(busy){pendPull=true;return}busy=true;let done=false;
+ try{sy('Syncing…');const m=clone(md||(await retry(()=>col.doc('meta').get())).data()||{}),N={},mh=m.h||{},
+  ld=async id=>{if(mh[id]&&lastH[id]===mh[id]&&last[id]!==undefined)return JSON.parse(last[id]);const d=await retry(()=>col.doc(id).get());if(!d.exists)return;last[id]=JSON.stringify(d.data().v);lastH[id]=mh[id]||hs(last[id]);return JSON.parse(last[id])},
+  ids=['set'];KEYS.forEach(k=>{for(let i=0;i<((m.cn&&m.cn[k])||1);i++)ids.push(k+'_'+i)});
+  const got=await Promise.all(ids.map(ld)),V={};ids.forEach((id,i)=>V[id]=got[i]);
+  N.set=V.set;for(const k of KEYS){N[k]=[];for(let i=0;i<((m.cn&&m.cn[k])||1);i++)N[k]=N[k].concat(V[k+'_'+i]||[])}
   S={...DEF(),...N,set:N.set||DEF().set,lists:m.lists,acc:m.acc,taxes:m.taxes,upd:m.upd};mig();asnap();cloudUpd=num(m.upd);try{localStorage.setItem('novira',JSON.stringify(S))}catch(e){}ok();done=true}
- catch(e){er(e)}finally{busy=false}if(done)render()}
-async function checkRemote(){if(!col||busy)return;try{const m=await retry(()=>col.doc('meta').get());if(!m.exists){S.upd=S.upd||Date.now();return pushNow()}const ru=num(m.data().upd);cloudUpd=ru;if(ru>num(S.upd))await pull();else if(num(S.upd)>ru)await pushNow();else ok()}catch(e){er(e)}}
+ catch(e){er(e)}finally{busy=false;if(pendPull){pendPull=false;setTimeout(checkRemote,50)}}if(done)render()}
+async function checkRemote(){if(!col)return;if(busy){pendPull=true;return}try{const m=await retry(()=>col.doc('meta').get());if(!m.exists){S.upd=S.upd||Date.now();return pushNow()}const ru=num(m.data().upd);cloudUpd=ru;if(ru>num(S.upd))await pull();else if(num(S.upd)>ru)await pushNow();else ok()}catch(e){er(e)}}
 async function initSync(){try{let db=null;try{db=await window.claude?.use('db')}catch(e){}
  let us=null;
  if(db){try{us=await window.claude.use('user')}catch(e){}
@@ -1709,19 +1717,19 @@ async function initSync(){try{let db=null;try{db=await window.claude?.use('db')}
  else if(FBCFG&&FBCFG.apiKey)col=await fbConnect();
  else{sy('Saved on this device only (no online database is set up)'+LNK);return}
  sy('Syncing…');let m=await retry(()=>col.doc('meta').get());
- if(!m.exists&&us&&db){try{const id=await us.id();if(id){const leg=db.collection('data/users/'+id),lm=await leg.doc('meta').get();if(lm.exists){col=leg;await pull();col=db.collection('books');last={};S.upd=Date.now();await pushNow();m=await col.doc('meta').get()}}}catch(e){col=db.collection('books')}}
+ if(!m.exists&&us&&db){try{const id=await us.id();if(id){const leg=db.collection('data/users/'+id),lm=await leg.doc('meta').get();if(lm.exists){col=leg;await pull();col=db.collection('books');last={};lastH={};S.upd=Date.now();await pushNow();m=await col.doc('meta').get()}}}catch(e){col=db.collection('books')}}
  const ru=m.exists?num(m.data().upd):0;cloudUpd=ru;
  if(!m.exists){S.upd=S.upd||Date.now();await pushNow()}else if(ru>num(S.upd))await pull();else if(num(S.upd)>ru)await pushNow();else ok();
- col.doc('meta').onSnapshot(sn=>{if(sn.exists){const u=num(sn.data().upd);cloudUpd=u;if(u>num(S.upd)&&!busy)pull()}},()=>{});
- if(!pollOn){pollOn=true;setInterval(()=>{if(!document.hidden)checkRemote()},45000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkRemote()});window.addEventListener('online',checkRemote)}}catch(e){er(e)}}
+ col.doc('meta').onSnapshot(sn=>{if(sn.exists){const md=sn.data(),u=num(md.upd);cloudUpd=u;if(u>num(S.upd)){if(busy)pendPull=true;else pull(md)}}},()=>{});
+ if(!pollOn){pollOn=true;setInterval(()=>{if(!document.hidden)checkRemote()},15000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkRemote()});window.addEventListener('online',checkRemote)}}catch(e){er(e)}}
 function syncInfo(){const ov=document.createElement('div');ov.style.cssText=OV;
  ov.innerHTML=`<div class="card" style="max-width:560px;width:100%;margin:16px"><h2>Cloud sync</h2><div class="w"><table><tr><td>Connection</td><td>${col?'connected'+(FBA&&FBA.currentUser?' as '+esc(FBA.currentUser.email||''):''):'not connected (this device keeps its own copy only)'}</td></tr><tr><td>Write access</td><td>${canW===false?'view only (ask the owner for Contributor / Editor access)':'yes'}</td></tr><tr><td>This device last changed</td><td>${tstr(S.upd)}</td></tr><tr><td>Cloud last changed</td><td>${tstr(cloudUpd)}</td></tr>${lastErr?`<tr><td>Last error</td><td class="bad">${esc(lastErr)}</td></tr>`:''}</table></div><div class="row" style="margin-top:12px"><button class="b p" id="s1">Sync now</button><button class="b" id="s2">Upload this device to cloud</button><button class="b" id="s3">Download cloud to this device</button>${FBA&&FBA.currentUser?'<button class="b" id="s5">Disconnect this device</button>':''}<span style="flex:1"></span><button class="b" id="s4">Close</button></div><p class="mute">Upload replaces the cloud copy with the data on this device. Download replaces this device with the cloud copy.</p></div>`;
  document.body.appendChild(ov);const cl=()=>ov.remove();
  ov.querySelector('#s4').onclick=cl;
  const s5=ov.querySelector('#s5');if(s5)s5.onclick=()=>{cl();ask('Sign this device out of the online books? The copy saved on this device is removed too.',async()=>{try{await FBA.signOut()}catch(e){}try{localStorage.removeItem('novira');localStorage.removeItem('novira_users');sessionStorage.removeItem('novira_me')}catch(e){}location.reload()})};
  ov.querySelector('#s1').onclick=()=>{cl();checkRemote()};
- ov.querySelector('#s2').onclick=()=>{cl();if(!col)return say('Not connected to the cloud.');ask('Replace the cloud copy with the data on this device?',()=>{S.upd=Date.now();last={};pushNow()})};
- ov.querySelector('#s3').onclick=()=>{cl();if(!col)return say('Not connected to the cloud.');ask('Replace the data on this device with the cloud copy?',()=>{last={};pull()})}}
+ ov.querySelector('#s2').onclick=()=>{cl();if(!col)return say('Not connected to the cloud.');ask('Replace the cloud copy with the data on this device?',()=>{S.upd=Date.now();last={};lastH={};pushNow()})};
+ ov.querySelector('#s3').onclick=()=>{cl();if(!col)return say('Not connected to the cloud.');ask('Replace the data on this device with the cloud copy?',()=>{last={};lastH={};pull()})}}
 $('#sy').addEventListener('click',e=>{if(e.target.id==='sd'){e.preventDefault();syncInfo()}});
 load();boot();
 </script>
