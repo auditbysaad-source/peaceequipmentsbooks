@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8">
+<html lang="en"><head><meta charset="utf-8"><script>try{if(localStorage.getItem('books_theme')!=='light')document.documentElement.classList.add('dark')}catch(e){document.documentElement.classList.add('dark')}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Accounting Books</title>
 <meta name="claude:search" content="A double-entry bookkeeping app for a truck and trailer leasing business. Record sales invoices, expenses, journal entries, lease payments, trucks and disposals, then view ledgers, profit and loss, balance sheet, HST and lease reports with CSV, Excel and PDF export. A silver and white glass design with blue accents and a collapsible left sidebar, similar to small-business accounting software.">
@@ -192,6 +192,63 @@ html.sbc nav button::before{width:20px;height:20px}
 html.sbc nav button.on::after{left:-10px}
 @media(max-width:900px){body{padding-left:75px}html:not(.sbc) body::after{box-shadow:16px 0 40px -10px rgba(15,40,100,.4)}header{padding-left:0}}
 @media(max-width:560px){#sy,#who{padding:0 12px!important}}
+/* ===== Dark mode (default). Toggle with the moon/sun button; choice remembered per device ===== */
+html.dark{color-scheme:dark;background:#0b1220;--bg:#0f1726;--card:#162033;--ink:#e4ebf5;--mute:#93a3b8;--line:#2a3850;--acc:#6ea3ff;--gold:#34445e;--on:#fff;--bad:#ff6b62;--ok:#3ccf8e;--tint:#1b2a44;--glass:rgba(22,32,51,.82);--edge:rgba(60,80,110,.55);--sh:0 1px 2px rgba(0,0,0,.3),0 8px 24px -8px rgba(0,0,0,.5);--sh2:0 2px 4px rgba(0,0,0,.35),0 16px 36px -10px rgba(0,0,0,.6);--silver:linear-gradient(180deg,#22304a,#1a2740)}
+html.dark body{background:linear-gradient(160deg,#0d1524 0%,#0b1220 50%,#090f1b 100%) fixed;color:var(--ink)}
+html.dark body::before{background:radial-gradient(520px 420px at 8% 6%,rgba(60,110,220,.18),transparent 70%),radial-gradient(600px 480px at 95% 12%,rgba(70,90,130,.18),transparent 70%),radial-gradient(560px 460px at 70% 96%,rgba(50,100,200,.12),transparent 70%)}
+html.dark body::after{background:linear-gradient(180deg,rgba(17,26,42,.96),rgba(12,19,32,.94));border-right-color:#22304a;box-shadow:10px 0 30px -18px rgba(0,0,0,.7)}
+html.dark header{background:rgba(13,21,36,.92);border-bottom-color:#22304a;box-shadow:0 8px 28px -14px rgba(0,0,0,.6)}
+html.dark header::after{background:linear-gradient(90deg,transparent,#34445e 20%,#3d7bf0 50%,#34445e 80%,transparent)}
+html.dark header h1{background:linear-gradient(180deg,#f1f5fb,#a9c3ec);-webkit-background-clip:text;background-clip:text}
+html.dark h2{color:#eef3fa}
+html.dark nav button{color:#a7b5c9}
+html.dark nav button:hover{background:rgba(110,163,255,.1);border-color:#2a3a56;color:#dce7f7}
+html.dark nav button.on{background:linear-gradient(180deg,#1f3358,#192a49);border-color:#2f4c7e;color:#8fb9ff;box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 4px 14px -6px rgba(0,0,0,.6)}
+html.dark nav button.on::after{background:#6ea3ff}
+html.dark .card{box-shadow:var(--sh),0 0 0 1px rgba(40,56,82,.8)}
+html.dark .card:hover{box-shadow:var(--sh2),0 0 0 1px rgba(70,100,150,.8)}
+html.dark #gbar .card{background:linear-gradient(180deg,rgba(24,35,56,.95),rgba(19,29,47,.9))}
+html.dark th,html.dark td{border-bottom-color:#243149}
+html.dark th{color:#9fb0c7;background:linear-gradient(180deg,#1b273d,#172236);border-bottom-color:#2a3850}
+html.dark tbody tr:hover td{background:rgba(110,163,255,.08)}
+html.dark .tot td{border-top-color:#3c5274;background:linear-gradient(180deg,#1a2740,#16223a)}
+html.dark .sec td{background:linear-gradient(90deg,#1c2f52,#182742);color:#8fb9ff}
+html.dark input,html.dark select,html.dark .b{border-color:#2f3f5a;background:linear-gradient(180deg,#1a2740,#16223a);color:var(--ink);box-shadow:inset 0 1px 2px rgba(0,0,0,.25)}
+html.dark input:hover,html.dark select:hover{border-color:#3f5478}
+html.dark input[type=search]{background:#16223a}
+html.dark textarea{border-color:#2f3f5a;background:#16223a!important;color:var(--ink)}
+html.dark select option{background:#162033;color:var(--ink)}
+html.dark input::placeholder{color:#6f8099}
+html.dark label{color:#93a3b8}
+html.dark .b{background:var(--silver);color:#dbe5f3;box-shadow:0 1px 2px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.05)}
+html.dark .b:hover{border-color:#4a6fae;background:linear-gradient(180deg,#26375a,#1e2e4c)}
+html.dark .p{background:var(--blue);border-color:#2f6be0;color:#fff}
+html.dark .p:hover{background:linear-gradient(180deg,#5d98fa,#2a6be0)}
+html.dark .tk{background:linear-gradient(145deg,#1b2a44,#16223a);border-color:#2a3d60}
+html.dark .tk.due{background:linear-gradient(145deg,#c23a31,#9e2020);border-color:#9e2020}
+html.dark .ci.on{background:linear-gradient(90deg,#1f3358,#192a49);box-shadow:inset 3px 0 0 #6ea3ff}
+html.dark .ci.tot{border-top-color:#3c5274}
+html.dark .ddm{background:rgba(22,32,51,.97);border-color:#2a3850}
+html.dark .ddm button:hover{background:#1f3358;color:#8fb9ff}
+html.dark a.l{color:#7fb0ff;border-bottom-color:rgba(127,176,255,.35)}html.dark a.l:hover{color:#a9caff;border-color:#a9caff}
+html.dark .ed{background:linear-gradient(180deg,#1c2b47,#18263f);border-color:#2c4168}
+html.dark svg text{fill:#a9b8cc}
+html.dark #sy,html.dark #who{color:#93a3b8}
+html.dark footer{color:#7d8ca2}
+html.dark ::selection{background:#2d4f8f}
+html.dark ::-webkit-scrollbar-thumb{background:#2c3a52;background-clip:padding-box}html.dark ::-webkit-scrollbar-thumb:hover{background:#3c5070;background-clip:padding-box}
+html.dark div[style*="position:fixed"]{background:rgba(0,0,0,.55)!important}
+html.dark div[style*="position:fixed"]>.card{background:rgba(22,32,51,.98);box-shadow:0 30px 70px -20px rgba(0,0,0,.8)}
+html.dark .kp>div{background:linear-gradient(160deg,rgba(26,38,60,.96),rgba(20,30,48,.94));border-color:#2a3850}
+html.dark .kp>div::before{background:linear-gradient(90deg,#34445e,#3d7bf0)}
+html.dark .kp>div:hover{border-color:#3f5f96}
+html.dark .kp small{color:#93a3b8}
+html.dark .kp b{color:#dce7f7}
+html.dark .kp>[role=link] b{background:linear-gradient(180deg,#f1f5fb,#8fb9ff);-webkit-background-clip:text;background-clip:text}
+html.dark #sbt{border-color:#2f3f5a;background:linear-gradient(180deg,#22304a,#1a2740)}
+html.dark #sbt::before{border-color:#8fb9ff}
+#thm{border:1px solid var(--line);background:transparent;color:var(--mute);border-radius:999px;width:32px;height:32px;padding:0;margin-right:16px;cursor:pointer;font-size:15px;line-height:1;flex:none}
+#thm:hover{color:var(--acc);border-color:var(--acc)}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
@@ -199,7 +256,7 @@ html.sbc nav button.on::after{left:-10px}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
 </head><body>
-<header><div class="brandrow"><img id="clogo" alt="" style="display:none"><h1 id="ttl">Your Business</h1><button id="sbt" type="button" aria-label="Collapse or expand the menu" title="Collapse / expand menu"></button></div><div id="sy" class="mute" style="padding:0 16px 4px;font-size:12px"></div><div id="who" class="mute" style="padding:0 16px 4px;font-size:12px"></div><nav id="nav"></nav></header>
+<header><div class="brandrow"><img id="clogo" alt="" style="display:none"><h1 id="ttl">Your Business</h1><button id="sbt" type="button" aria-label="Collapse or expand the menu" title="Collapse / expand menu"></button></div><div id="sy" class="mute" style="padding:0 16px 4px;font-size:12px"></div><div id="who" class="mute" style="padding:0 16px 4px;font-size:12px"></div><button id="thm" type="button"></button><nav id="nav"></nav></header>
 <div id="gbar" style="padding:12px 16px 0"></div><main id="main"></main>
 <footer id="ft" class="mute" style="text-align:center;padding:16px;font-size:12px"></footer>
 <script>
@@ -1408,6 +1465,8 @@ load();boot();
 {/* sidebar collapse: remembered on this device; collapsed by default on narrow screens */
 const H=document.documentElement,K='books_sbc';let v=null;try{v=localStorage.getItem(K)}catch(e){}
 if(v==='1'||(v===null&&innerWidth<900))H.classList.add('sbc');
+{const b=document.getElementById('thm'),set=()=>{const d=H.classList.contains('dark');b.textContent=d?'\u2600':'\u263E';b.title=b.ariaLabel=d?'Switch to light mode':'Switch to dark mode'};set();
+ b.addEventListener('click',()=>{const d=H.classList.toggle('dark');try{localStorage.setItem('books_theme',d?'dark':'light')}catch(e){}set()})}
 document.getElementById('sbt').addEventListener('click',()=>{const on=H.classList.toggle('sbc');try{localStorage.setItem(K,on?'1':'0')}catch(e){}});
 const nv=document.getElementById('nav'),tt=()=>{for(const b of nv.querySelectorAll('button'))if(!b.title)b.title=b.textContent};
 const mo=new MutationObserver(tt);mo.observe(nv,{childList:true});tt()}
